@@ -21,3 +21,13 @@ web/dist/
 !.env.example
 *.pem
 *.key
+
+# --- added by Agentic Development Protocol ---
+~$*
+*.swo
+.envrc
+.claude/cache/
+.cursor/cache/
+*.adp-bak
+*.adp-hooks
+settings.json.pre-uninstall-*
