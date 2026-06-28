@@ -170,12 +170,12 @@ Sessions can run in parallel. To avoid file conflicts:
 | Owner | Files |
 |---|---|
 | **Architect** | `docs/plans/`, `docs/prompts/`, `docs/tasks/`, memory files, top-level architecture docs |
-| **Developer** | (project-specific — see developer.md) |
-| **Designer** | (project-specific — see designer.md) |
+| **Developer** | `api/`, `tests/`, `scripts/` |
+| **Designer** | `web/` (`web/src/`, `web/index.html`, `web/vite.config.ts`, `web/package.json`) |
 | **Reviewer** | Nothing writable except the Result block of REVIEW tasks |
 | **Rule** | If two sessions need the same file, coordinate via the architect with a handoff task. Do not edit files outside your lane. |
 
-Fill the developer/designer rows in this table when you install the protocol. Each role prompt also declares its ``api/`, `tests/`, `scripts/``/``web/` (frontend lane: web/src/, web/index.html, web/vite.config.ts, web/package.json)` (and the matching DO_NOT_TOUCH) — keep the three sources consistent.
+Lanes ratified 2026-06-28 (first architect session). Developer owns `api/`, `tests/`, `scripts/`; Designer owns `web/`. The matching DO_NOT_TOUCH lists live in `developer.md` / `designer.md` — these three sources agree; keep them consistent on any future change.
 
 ---
 

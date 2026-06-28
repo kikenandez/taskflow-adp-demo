@@ -4,71 +4,147 @@
 
 ---
 
-## Dispatch — architect-maintained (updated YYYY-MM-DD)
+## Dispatch — architect-maintained (updated 2026-06-28)
 
 ### Status snapshot
-- (Architect: replace this with a 3-5 line snapshot of where the project stands today. Example: "T1 scaffold landed in `abc1234`; T2 first feature dispatched to dev; T3 design-system tokens in REVIEW. No P0 blockers. Architect inbox: empty.")
+- ADP initialized today (first architect session). Skeleton in `acff00d`. Bootstrap plan written: `docs/plans/2026-06-28-bootstrap.md`.
+- Core gap: the `done` field is plumbed end-to-end but nothing can set or show it. Week-one focus = close the task lifecycle (complete + delete) and make the frontend honest about API errors.
+- T1/T2 dispatched to developer (backend endpoints), T3 to designer (independent frontend honesty). No P0 blockers. Architect inbox: empty.
+- Lanes ratified 2026-06-28 (process.md §4 finalized). CI deferred to backlog.
 
 ### Developer session (next)
-- **Pick up:** T1 — (replace with your first task)
-- **After T1:** T2 → T3
-- **Do not start:** (list anything blocked, with reason)
+- **Pick up:** T1 — `PATCH /tasks/{id}` to toggle `done` (+ repo method, 404 path, tests)
+- **After T1:** T2 (`DELETE /tasks/{id}`)
+- **Do not start:** T3 (designer lane, `web/`). Step 4 (wire UI) is PENDING — architect specs it after T1+T2 land.
 - **Context budget:** end session at ≤30% remaining
-- **Standing reminders:** Gate 0 on every bug. Stage by exact path; `git status --short` before every commit.
+- **Standing reminders:** Gate 0 on every bug. Stage by exact path (`git add api/... tests/...`); `git status --short` before every commit. Arch rules: data access only via `TaskRepository`; routes return Pydantic models; tz-aware UTC timestamps.
 
 ### Designer session (next)
-- **Pick up:** (replace with your first design task, or "no pickup pending")
-- **After:** (next task or "—")
+- **Pick up:** T3 — frontend honesty: `api.ts` error handling + `done` strikethrough + empty-state (independent of backend)
+- **After T3:** no pickup pending — the toggle/delete wiring (step 4) needs T1/T2 first; architect will dispatch it.
 - **Context budget:** end session at ≤30% remaining
-- **Standing reminders:** Preserve load-bearing test selectors. New i18n strings land in all locales in the same commit.
+- **Standing reminders:** Preserve load-bearing test selectors. Stay in `web/`; do not touch `api/`. Keep inline styles minimal and consistent (no token system yet).
 
-### Reviewer queue (optional — delete if not using reviewer role)
-- (list tasks awaiting reviewer verdict, in order)
+### Reviewer queue
+- (reviewer role not in use yet — delete this section if it stays empty)
 
 ### User actions pending (no session needed)
-- (list items only the human can do: domain registration, console toggles, manual deploys, etc.)
+- (none — lanes approved, CI deferred)
+
+---
+
+## Ownership lanes (RATIFIED 2026-06-28 — finalized in process.md §4)
+
+Approved as-is from `adp.answers`. process.md §4 and the role-prompt `OWNED_PATHS`/`DO_NOT_TOUCH` agree with this table.
+
+| Owner | Owns (writable) | Do NOT touch |
+|---|---|---|
+| **Developer** | `api/`, `tests/`, `scripts/` | `web/`, `docs/`, `memory/` |
+| **Designer** | `web/` (src/, index.html, vite.config.ts, package.json) | `api/`, `tests/`, `docs/`, `memory/` |
+| **Architect** | `docs/`, `memory/`, top-level architecture docs | code files (`api/`, `web/`, `tests/`) |
+| **Reviewer** | Result block of REVIEW tasks only | everything else |
 
 ---
 
 ## Architecture rules ratified
-(Architect: as the project ratifies rules over time, list them here for free lookup. Each rule should be a one-liner with a date and a brief rationale. Example: "2026-06-01: All new strings must use the translation hook (no hardcoded en-only). Reason: post-launch i18n audit caught 14 hardcoded strings.")
+(One-liner per rule with date + rationale. Seeded from `adp.answers` ARCH_RULES on init; ratified by use.)
+
+- 2026-06-28: All data access goes through `TaskRepository` (`api/db/repository.py`) — swapping to Postgres later touches only that file.
+- 2026-06-28: Endpoints return Pydantic models (`api/models.py`), never raw dicts.
+- 2026-06-28: Timestamps are timezone-aware UTC via `datetime.now(timezone.utc)`.
+- 2026-06-28: The CORS allow-list lives in `api/main.py` — keep it scoped to the known frontend origin (`http://localhost:5173`).
 
 ---
 
 ## Process misses log
-(Architect: when a session skips a process rule and it costs time, log it here so the pattern is visible. Format: "MISS YYYY-MM-DD: {what was skipped} → {cost in time/effort} → {rule that should have caught it}". Keeps the rules honest.)
+(Format: "MISS YYYY-MM-DD: {what was skipped} → {cost} → {rule that should have caught it}".)
+
+- (none yet)
 
 ---
 
 ## Active tasks
 
-(Tasks live here. Use the format below — see process.md §3 for the canonical spec.)
-
-### T1: (Your first task title)
-- **Agent:** developer | designer | architect
+### T1: Toggle task completion — `PATCH /tasks/{id}`
+- **Agent:** developer
 - **Status:** NEW
-- **Plan:** docs/plans/YYYY-MM-DD-bootstrap.md
+- **Plan:** docs/plans/2026-06-28-bootstrap.md (step 1)
 - **Priority:** P1
-- **Created:** YYYY-MM-DD
+- **Created:** 2026-06-28
 
 **Instruction:**
-(What to do — specific files, functions, line numbers, guard rails. Be concrete; vague tasks waste sessions.)
+Add the ability to toggle a task's `done` state.
+- In `api/db/repository.py`, add a method `set_done(self, task_id: int, done: bool) -> Task | None`. It looks up `self._items.get(task_id)`; if missing, return `None`. Otherwise replace the stored `Task` with an updated copy (`task.model_copy(update={"done": done})`) — keep `id`, `title`, `created_at` unchanged — store it back in `self._items` and return it. Do NOT mutate in a way that bypasses the Pydantic model.
+- In `api/routes/tasks.py`, add `PATCH /tasks/{task_id}` with `response_model=Task`. Accept a body model for the new state — add `class TaskUpdate(BaseModel): done: bool` to `api/models.py` and use it (do NOT reuse `TaskCreate`; title must not be required here). Call `repo.set_done(task_id, payload.done)`; if it returns `None`, raise `HTTPException(status_code=404, detail="task not found")` (add `from fastapi import APIRouter, HTTPException`).
 
 **What NOT to change:**
-(Explicit guard rails — files/functions to leave alone.)
+- `list_tasks` / `create_task` behavior, the CORS config in `api/main.py`, anything under `web/`.
+- Do not add `updated_at` or any new persisted field — out of scope.
 
 **Acceptance criteria:**
-- [ ] (Concrete verification — test passes, behavior confirmed)
-- [ ] (Another verification step)
+- [ ] `PATCH /tasks/{id}` with `{"done": true}` returns 200 and the task with `done: true`; a second call with `{"done": false}` flips it back.
+- [ ] `PATCH /tasks/9999` (nonexistent) returns 404.
+- [ ] New tests in `tests/test_tasks.py` cover both; `pytest tests/ -q` is green with zero new failures.
+- [ ] Data access stays inside `TaskRepository`; the route returns a `Task` model.
 
 **Result:**
-(Filled by the executing agent when DONE.)
+(Filled by developer when DONE.)
+
+---
+
+### T2: Delete a task — `DELETE /tasks/{id}`
+- **Agent:** developer
+- **Status:** NEW
+- **Plan:** docs/plans/2026-06-28-bootstrap.md (step 2)
+- **Priority:** P1
+- **Created:** 2026-06-28
+
+**Instruction:**
+- In `api/db/repository.py`, add `delete(self, task_id: int) -> bool`: pop from `self._items`; return `True` if a task was removed, `False` if the id was absent.
+- In `api/routes/tasks.py`, add `DELETE /tasks/{task_id}` with `status_code=204`. Call `repo.delete(task_id)`; if it returns `False`, raise `HTTPException(404, "task not found")`. Return `None` (204 has no body).
+
+**What NOT to change:**
+- T1's toggle endpoint, `list`/`create`, CORS, anything under `web/`.
+
+**Acceptance criteria:**
+- [ ] `DELETE /tasks/{id}` on an existing task returns 204; a follow-up `GET /tasks` no longer lists it.
+- [ ] `DELETE /tasks/9999` returns 404.
+- [ ] Tests cover both in `tests/test_tasks.py`; `pytest tests/ -q` green, zero new failures.
+
+**Result:**
+(Filled by developer when DONE.)
+
+---
+
+### T3: Frontend honesty — error handling, done-state, empty-state
+- **Agent:** designer
+- **Status:** NEW
+- **Plan:** docs/plans/2026-06-28-bootstrap.md (step 3)
+- **Priority:** P1
+- **Created:** 2026-06-28
+
+**Instruction:**
+Independent of the backend work (T1/T2) — touches only `web/`.
+- In `web/src/api.ts`, both `listTasks` and `createTask` currently call `res.json()` without checking `res.ok`. Make each throw on a non-2xx response (e.g. `if (!res.ok) throw new Error(\`...${res.status}\`)`) before parsing. This stops a 422 (empty title) from being mis-parsed as a `Task`.
+- In `web/src/components/App.tsx`: render `done` state visually (e.g. strikethrough `text-decoration` on completed rows) even though it can't be toggled yet — forward-compatible with T1. Add an empty-state message when `tasks.length === 0`. Wrap the `add()` call so a thrown error doesn't leave the input in a broken state (a simple `try/catch` that keeps the typed title is fine).
+
+**What NOT to change:**
+- The API base URL / endpoint shape (the backend contract is owned by the developer lane).
+- Do not add a toggle/delete affordance yet — that wiring is step 4, dispatched after T1/T2 land. Rendering done-state read-only is in scope; mutating it is not.
+- Stay out of `api/`, `tests/`, `docs/`.
+
+**Acceptance criteria:**
+- [ ] A failed `GET`/`POST` throws instead of returning a malformed object; the UI does not render a broken "task" row on a 422.
+- [ ] Completed tasks render visually distinct from open ones.
+- [ ] Empty list shows an empty-state message.
+- [ ] `npm run build` (in `web/`) passes (`tsc && vite build`), zero new type errors.
+
+**Result:**
+(Filled by designer when DONE.)
 
 ---
 
 ## Archive index (last 10 closed tasks — free lookup)
-
-(Architect: after archiving a task, add a one-line entry here so future sessions can answer "what did T-X do?" without opening the archive file.)
 
 - (none yet)
 

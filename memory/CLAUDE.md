@@ -10,14 +10,16 @@ TaskFlow — a minimal task-tracking service (FastAPI backend under `api/`, Reac
 
 ## Pointers (keep ≤5 lines each)
 
-- **Active plan:** docs/plans/{{RUNTIME:ACTIVE_PLAN}}.md
+- **Active plan:** docs/plans/2026-06-28-bootstrap.md
 - **Dispatch:** docs/tasks/current.md (wire mirror: .adp/dispatch.wire)
 - **Context budget:** stop at ≤70% utilization (process.md §6)
 - **Role prompts:** docs/prompts/ — referenced, not inlined
 
 ## Current Dispatch summary (≤5 lines, architect-maintained)
 
-{{RUNTIME:DISPATCH_SUMMARY}}
+Week-one bootstrap: close the task lifecycle. Dev → T1 (PATCH toggle `done`) then T2
+(DELETE). Designer → T3 (frontend honesty: api.ts error handling, done-state, empty-state).
+UI toggle/delete wiring (plan step 4) waits for T1+T2. Lanes ratified; CI deferred.
 
 <!-- {{RUNTIME:...}} markers are filled by the architect AT RUNTIME, not at install.
      They are intentionally NOT `<<<...>>>`, so `grep -r '<<<'` only flags the
