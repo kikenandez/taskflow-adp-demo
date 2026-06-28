@@ -153,8 +153,20 @@ if usr_block:
             out.append(f" - {compact_value(m.group(1))[:90]}")
     out.append("")
 
-DISPATCH_OUT.write_text("\n".join(out))
-print(f"WROTE  {DISPATCH_OUT}  ({DISPATCH_OUT.stat().st_size} bytes)")
+def strip_upd(s):
+    return re.sub(r'^upd .*$', 'upd -', s, flags=re.MULTILINE)
+
+def write_if_changed(path, content, normalize=lambda s: s):
+    """Write only when content actually differs, so an unchanged wire stops
+    re-stamping (and re-dirtying git) on every Stop-hook run."""
+    prev = path.read_text() if path.exists() else ""
+    if normalize(prev) == normalize(content):
+        print(f"KEPT   {path}  (unchanged)")
+        return
+    path.write_text(content)
+    print(f"WROTE  {path}  ({path.stat().st_size} bytes)")
+
+write_if_changed(DISPATCH_OUT, "\n".join(out), strip_upd)
 
 # === Tasks sync ===
 # Extract every "### T{N}:" task and convert to one wire line each.
@@ -194,8 +206,7 @@ def format_task_line(t):
 if current_task:
     tasks_out.append(format_task_line(current_task))
 
-TASKS_OUT.write_text("\n".join(tasks_out) + "\n")
-print(f"WROTE  {TASKS_OUT}  ({TASKS_OUT.stat().st_size} bytes)")
+write_if_changed(TASKS_OUT, "\n".join(tasks_out) + "\n")
 
 # === Orphan check ===
 status_path = Path(".adp/status")

@@ -64,6 +64,17 @@ function roleToWire(short, block) {
   if (rem) o.push(` rem  ${rem.slice(0, 80)}`);
   return o.join('\n');
 }
+// Write only when the content actually differs. For dispatch.wire we ignore the
+// `upd <timestamp>` line in the comparison, so an otherwise-unchanged Dispatch
+// stops re-stamping (and re-dirtying git) on every Stop-hook run.
+const stripUpd = (s) => s.replace(/^upd .*$/m, 'upd -');
+function writeIfChanged(label, path, next, normalize = (s) => s) {
+  const prev = fs.existsSync(path) ? fs.readFileSync(path, 'utf8') : '';
+  if (normalize(prev) === normalize(next)) { console.log(`KEPT   ${label}  (unchanged)`); return; }
+  fs.writeFileSync(path, next);
+  console.log(`WROTE  ${label}  (${fs.statSync(path).size} bytes)`);
+}
+
 const now = new Date().toISOString().replace(/:\d\d\.\d+Z$/, 'Z');
 const dOut = ['; ADP dispatch — wire v1.1 (auto-synced from docs/tasks/current.md)', 'v 1.1', `upd ${now} by=wire-sync`, ''];
 for (const [short, name] of [['dev', 'Developer session'], ['des', 'Designer session'], ['rev', 'Reviewer queue']]) {
@@ -71,8 +82,7 @@ for (const [short, name] of [['dev', 'Developer session'], ['des', 'Designer ses
 }
 const usr = roleBlock('User actions pending');
 if (usr.length) { dOut.push('usr'); for (const l of usr) { const m = l.match(/^\s*-\s+(.*)$/); if (m && m[1].trim()) dOut.push(` - ${compact(m[1]).slice(0, 90)}`); } dOut.push(''); }
-fs.writeFileSync(join(adp, 'dispatch.wire'), dOut.join('\n'));
-console.log(`WROTE  .adp/dispatch.wire  (${fs.statSync(join(adp, 'dispatch.wire')).size} bytes)`);
+writeIfChanged('.adp/dispatch.wire', join(adp, 'dispatch.wire'), dOut.join('\n'), stripUpd);
 
 // --- Tasks: each "### T{N}: title" + its fields -> one wire line --------------
 const tOut = ['; ADP tasks — wire v1.1 (auto-synced from docs/tasks/current.md)',
@@ -94,8 +104,7 @@ for (const l of lines) {
   if (cur) { const f = l.match(/^\s*-\s+\*\*(\w+):\*\*\s+(.+?)$/); if (f) cur[f[1].toLowerCase()] = f[2].trim(); }
 }
 if (cur) tOut.push(fmt(cur));
-fs.writeFileSync(join(adp, 'tasks.wire'), tOut.join('\n') + '\n');
-console.log(`WROTE  .adp/tasks.wire  (${fs.statSync(join(adp, 'tasks.wire')).size} bytes)`);
+writeIfChanged('.adp/tasks.wire', join(adp, 'tasks.wire'), tOut.join('\n') + '\n');
 
 // --- Orphan check ------------------------------------------------------------
 const statusPath = join(adp, 'status');
