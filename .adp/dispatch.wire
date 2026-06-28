@@ -1,6 +1,6 @@
 ; ADP dispatch — wire v1.1 (auto-synced from docs/tasks/current.md)
 v 1.1
-upd 2026-06-28T01:33Z by=wire-sync
+upd 2026-06-28T01:35Z by=wire-sync
 
 dev
  take T1 — PATCH /tasks/{id} to toggle done (+ repo method, 404 path, tests)
