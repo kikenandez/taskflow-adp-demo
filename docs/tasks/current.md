@@ -4,12 +4,12 @@
 
 ---
 
-## Dispatch — architect-maintained (updated 2026-06-28)
+## Dispatch — architect-maintained (updated 2026-07-01)
 
 ### Status snapshot
-- ADP initialized today (first architect session). Skeleton in `acff00d`. Bootstrap plan written: `docs/plans/2026-06-28-bootstrap.md`.
-- Core gap: the `done` field is plumbed end-to-end but nothing can set or show it. Week-one focus = close the task lifecycle (complete + delete) and make the frontend honest about API errors.
-- T1/T2 dispatched to developer (backend endpoints), T3 to designer (independent frontend honesty). No P0 blockers. Architect inbox: empty.
+- ADP initialized 2026-06-28 (skeleton `acff00d`, bootstrap plan `docs/plans/2026-06-28-bootstrap.md`). Verified 2026-07-01: tree clean, all specs still accurate against source (`set_done`/`delete` absent, `res.ok` unchecked).
+- Core gap unchanged: the `done` field is plumbed end-to-end but nothing can set or show it. Week-one focus = close the task lifecycle (complete + delete) and make the frontend honest about API errors.
+- T1/T2/T3 dispatched but **not yet picked up** — no dev/design session has run since install. No P0 blockers. Architect inbox: empty (no REVIEW/DONE tasks).
 - Lanes ratified 2026-06-28 (process.md §4 finalized). CI deferred to backlog.
 
 ### Developer session (next)
