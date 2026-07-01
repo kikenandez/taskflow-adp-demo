@@ -67,10 +67,11 @@ Approved as-is from `adp.answers`. process.md §4 and the role-prompt `OWNED_PAT
 
 ### T1: Toggle task completion — `PATCH /tasks/{id}`
 - **Agent:** developer
-- **Status:** NEW
+- **Status:** DONE
 - **Plan:** docs/plans/2026-06-28-bootstrap.md (step 1)
 - **Priority:** P1
 - **Created:** 2026-06-28
+- **Completed:** 2026-07-01
 
 **Instruction:**
 Add the ability to toggle a task's `done` state.
@@ -82,13 +83,19 @@ Add the ability to toggle a task's `done` state.
 - Do not add `updated_at` or any new persisted field — out of scope.
 
 **Acceptance criteria:**
-- [ ] `PATCH /tasks/{id}` with `{"done": true}` returns 200 and the task with `done: true`; a second call with `{"done": false}` flips it back.
-- [ ] `PATCH /tasks/9999` (nonexistent) returns 404.
-- [ ] New tests in `tests/test_tasks.py` cover both; `pytest tests/ -q` is green with zero new failures.
-- [ ] Data access stays inside `TaskRepository`; the route returns a `Task` model.
+- [x] `PATCH /tasks/{id}` with `{"done": true}` returns 200 and the task with `done: true`; a second call with `{"done": false}` flips it back.
+- [x] `PATCH /tasks/9999` (nonexistent) returns 404.
+- [x] New tests in `tests/test_tasks.py` cover both; `pytest tests/ -q` is green with zero new failures.
+- [x] Data access stays inside `TaskRepository`; the route returns a `Task` model.
 
 **Result:**
-(Filled by developer when DONE.)
+Done in commit `a564fc3` (on `main`). Changes:
+- `api/models.py`: added `TaskUpdate(BaseModel){ done: bool }` (distinct from `TaskCreate` so title is not required on PATCH).
+- `api/db/repository.py`: added `set_done(task_id, done) -> Task | None` using `task.model_copy(update={"done": done})` — preserves `id`/`title`/`created_at`, does not bypass the Pydantic model; returns `None` on unknown id.
+- `api/routes/tasks.py`: added `PATCH /tasks/{task_id}` (`response_model=Task`) → `repo.set_done(...)`, raising `HTTPException(404, "task not found")` when absent.
+- `tests/test_tasks.py`: `test_toggle_task_done` (round-trip + immutable-field preservation) and `test_toggle_missing_task_404`.
+
+Verification: `pytest tests/ -q` → 4 passed, 0 new failures (one pre-existing starlette `PendingDeprecationWarning`, unrelated). New tests confirmed failing on `main` before the fix (404 on the toggle). No touches to `list`/`create`, CORS, or `web/`; no new persisted field.
 
 ---
 
