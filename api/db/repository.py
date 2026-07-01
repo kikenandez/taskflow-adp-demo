@@ -23,5 +23,13 @@ class TaskRepository:
         self._items[task.id] = task
         return task
 
+    def set_done(self, task_id: int, done: bool) -> Task | None:
+        task = self._items.get(task_id)
+        if task is None:
+            return None
+        updated = task.model_copy(update={"done": done})
+        self._items[task_id] = updated
+        return updated
+
 
 repo = TaskRepository()

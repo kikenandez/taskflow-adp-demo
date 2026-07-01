@@ -8,6 +8,10 @@ class TaskCreate(BaseModel):
     done: bool = False
 
 
+class TaskUpdate(BaseModel):
+    done: bool
+
+
 class Task(TaskCreate):
     id: int
     created_at: datetime
