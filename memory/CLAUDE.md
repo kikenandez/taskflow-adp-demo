@@ -17,9 +17,10 @@ TaskFlow — a minimal task-tracking service (FastAPI backend under `api/`, Reac
 
 ## Current Dispatch summary (≤5 lines, architect-maintained)
 
-Week-one bootstrap: close the task lifecycle. Dev → T1 (PATCH toggle `done`) then T2
-(DELETE). Designer → T3 (frontend honesty: api.ts error handling, done-state, empty-state).
-UI toggle/delete wiring (plan step 4) waits for T1+T2. Lanes ratified; CI deferred.
+Week-one bootstrap (plan IN PROGRESS). Backend lifecycle CLOSED: T1 (PATCH toggle) +
+T2 (DELETE) DONE/archived 2026-07-01, verdict PASS. Remaining = frontend: Designer →
+T3 (frontend honesty) then T4 (wire toggle/delete into UI; unblocked, after T3). Dev
+lane drained (persistence + CI deferred). Architect inbox empty.
 
 <!-- {{RUNTIME:...}} markers are filled by the architect AT RUNTIME, not at install.
      They are intentionally NOT `<<<...>>>`, so `grep -r '<<<'` only flags the
@@ -30,3 +31,4 @@ UI toggle/delete wiring (plan step 4) waits for T1+T2. Lanes ratified; CI deferr
 <!-- One line per fact, linking the write-layer file:
 - Baseline test suite is non-deterministic re: dates → memory/test_baseline_drift.md
 -->
+- PDCA test-run recipe (host has no pytest/docker; use an isolated venv) → memory/check_test_run_recipe.md
