@@ -101,10 +101,11 @@ Verification: `pytest tests/ -q` → 4 passed, 0 new failures (one pre-existing 
 
 ### T2: Delete a task — `DELETE /tasks/{id}`
 - **Agent:** developer
-- **Status:** NEW
+- **Status:** DONE
 - **Plan:** docs/plans/2026-06-28-bootstrap.md (step 2)
 - **Priority:** P1
 - **Created:** 2026-06-28
+- **Completed:** 2026-07-01
 
 **Instruction:**
 - In `api/db/repository.py`, add `delete(self, task_id: int) -> bool`: pop from `self._items`; return `True` if a task was removed, `False` if the id was absent.
@@ -114,12 +115,17 @@ Verification: `pytest tests/ -q` → 4 passed, 0 new failures (one pre-existing 
 - T1's toggle endpoint, `list`/`create`, CORS, anything under `web/`.
 
 **Acceptance criteria:**
-- [ ] `DELETE /tasks/{id}` on an existing task returns 204; a follow-up `GET /tasks` no longer lists it.
-- [ ] `DELETE /tasks/9999` returns 404.
-- [ ] Tests cover both in `tests/test_tasks.py`; `pytest tests/ -q` green, zero new failures.
+- [x] `DELETE /tasks/{id}` on an existing task returns 204; a follow-up `GET /tasks` no longer lists it.
+- [x] `DELETE /tasks/9999` returns 404.
+- [x] Tests cover both in `tests/test_tasks.py`; `pytest tests/ -q` green, zero new failures.
 
 **Result:**
-(Filled by developer when DONE.)
+Done in commit `f0c67a4` (on `main`). Changes:
+- `api/db/repository.py`: added `delete(task_id) -> bool` (`self._items.pop(task_id, None) is not None`) — data access stays inside `TaskRepository`.
+- `api/routes/tasks.py`: added `DELETE /tasks/{task_id}` (`status_code=204`) → `repo.delete(...)`, raising `HTTPException(404, "task not found")` when the id is absent; returns `None` (no body).
+- `tests/test_tasks.py`: `test_delete_task` (204 + empty body + absence from listing) and `test_delete_missing_task_404`.
+
+Verification: `pytest tests/ -q` → 6 passed, 0 new failures. Both new tests confirmed failing on `main` before the fix (405, route absent). No touches to T1's toggle, `list`/`create`, CORS, or `web/`.
 
 ---
 
