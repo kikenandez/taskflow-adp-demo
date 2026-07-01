@@ -7,23 +7,21 @@
 ## Dispatch — architect-maintained (updated 2026-07-01)
 
 ### Status snapshot
-- ADP initialized 2026-06-28 (skeleton `acff00d`, bootstrap plan `docs/plans/2026-06-28-bootstrap.md`). Verified 2026-07-01: tree clean, all specs still accurate against source (`set_done`/`delete` absent, `res.ok` unchecked).
-- Core gap unchanged: the `done` field is plumbed end-to-end but nothing can set or show it. Week-one focus = close the task lifecycle (complete + delete) and make the frontend honest about API errors.
-- T1/T2/T3 dispatched but **not yet picked up** — no dev/design session has run since install. No P0 blockers. Architect inbox: empty (no REVIEW/DONE tasks).
-- Lanes ratified 2026-06-28 (process.md §4 finalized). CI deferred to backlog.
-
-### Developer session (next)
-- **Pick up:** T1 — `PATCH /tasks/{id}` to toggle `done` (+ repo method, 404 path, tests)
-- **After T1:** T2 (`DELETE /tasks/{id}`)
-- **Do not start:** T3 (designer lane, `web/`). Step 4 (wire UI) is PENDING — architect specs it after T1+T2 land.
-- **Context budget:** end session at ≤30% remaining
-- **Standing reminders:** Gate 0 on every bug. Stage by exact path (`git add api/... tests/...`); `git status --short` before every commit. Arch rules: data access only via `TaskRepository`; routes return Pydantic models; tz-aware UTC timestamps.
+- **T1 + T2 DONE and archived 2026-07-01.** Backend task lifecycle is closed: `PATCH /tasks/{id}` (toggle `done`) and `DELETE /tasks/{id}` both live on `main` (`a564fc3`, `f0c67a4`), verdict PASS. Architect re-ran the suite in an isolated venv → 6 passed, 1 pre-existing warning.
+- Remaining week-one work is all frontend: **T3** (frontend honesty — error handling + read-only done-state + empty-state) then **T4** (wire the new toggle/delete endpoints into the UI). T4 was step-4 PENDING; now unblocked and specced.
+- **Developer lane is drained** — no NEW backend task. Steps 1/2/5 (endpoints + tests) are complete; step 5 was bundled into T1/T2. Persistence + CI stay deferred (backlog). A dev session has nothing to pick up this round.
+- Architect inbox: empty (no REVIEW/DONE awaiting). Lanes + arch rules unchanged.
 
 ### Designer session (next)
-- **Pick up:** T3 — frontend honesty: `api.ts` error handling + `done` strikethrough + empty-state (independent of backend)
-- **After T3:** no pickup pending — the toggle/delete wiring (step 4) needs T1/T2 first; architect will dispatch it.
-- **Context budget:** end session at ≤30% remaining
-- **Standing reminders:** Preserve load-bearing test selectors. Stay in `web/`; do not touch `api/`. Keep inline styles minimal and consistent (no token system yet).
+- **Pick up:** T3 — frontend honesty: `api.ts` `res.ok` guards + `done` strikethrough + empty-state (independent of backend).
+- **After T3:** T4 — wire toggle (checkbox) + delete (button) to the live `PATCH`/`DELETE` endpoints. **Do T3 first** — both edit `api.ts` and `App.tsx`; they are sequential, not parallel.
+- **Do not start:** nothing to avoid — both queued tasks are designer-lane.
+- **Context budget:** end session at ≤30% remaining.
+- **Standing reminders:** Stay in `web/`; do not touch `api/`, `tests/`, `docs/`. Build on T3's error handling in T4 (don't regress the `res.ok` guards). `npm run build` green before DONE. Keep inline styles minimal/consistent (no token system yet).
+
+### Developer session (next)
+- **Nothing queued.** Backend lifecycle is closed; persistence and CI are deferred to backlog. If a new backend need arises (or the human lifts a deferral), the architect will dispatch it here. A dev session can stand down this round.
+- **Standing reminders (when work resumes):** Gate 0 on every bug. Stage by exact path (`git add api/... tests/...`); `git status --short` before every commit. Arch rules: data access only via `TaskRepository`; routes return Pydantic models; tz-aware UTC timestamps.
 
 ### Reviewer queue
 - (reviewer role not in use yet — delete this section if it stays empty)
@@ -65,67 +63,23 @@ Approved as-is from `adp.answers`. process.md §4 and the role-prompt `OWNED_PAT
 
 ## Active tasks
 
-### T1: Toggle task completion — `PATCH /tasks/{id}`
+### T1: Toggle task completion — `PATCH /tasks/{id}` — ARCHIVED
 - **Agent:** developer
-- **Status:** DONE
-- **Plan:** docs/plans/2026-06-28-bootstrap.md (step 1)
-- **Priority:** P1
-- **Created:** 2026-06-28
-- **Completed:** 2026-07-01
-
-**Instruction:**
-Add the ability to toggle a task's `done` state.
-- In `api/db/repository.py`, add a method `set_done(self, task_id: int, done: bool) -> Task | None`. It looks up `self._items.get(task_id)`; if missing, return `None`. Otherwise replace the stored `Task` with an updated copy (`task.model_copy(update={"done": done})`) — keep `id`, `title`, `created_at` unchanged — store it back in `self._items` and return it. Do NOT mutate in a way that bypasses the Pydantic model.
-- In `api/routes/tasks.py`, add `PATCH /tasks/{task_id}` with `response_model=Task`. Accept a body model for the new state — add `class TaskUpdate(BaseModel): done: bool` to `api/models.py` and use it (do NOT reuse `TaskCreate`; title must not be required here). Call `repo.set_done(task_id, payload.done)`; if it returns `None`, raise `HTTPException(status_code=404, detail="task not found")` (add `from fastapi import APIRouter, HTTPException`).
-
-**What NOT to change:**
-- `list_tasks` / `create_task` behavior, the CORS config in `api/main.py`, anything under `web/`.
-- Do not add `updated_at` or any new persisted field — out of scope.
-
-**Acceptance criteria:**
-- [x] `PATCH /tasks/{id}` with `{"done": true}` returns 200 and the task with `done: true`; a second call with `{"done": false}` flips it back.
-- [x] `PATCH /tasks/9999` (nonexistent) returns 404.
-- [x] New tests in `tests/test_tasks.py` cover both; `pytest tests/ -q` is green with zero new failures.
-- [x] Data access stays inside `TaskRepository`; the route returns a `Task` model.
-
-**Result:**
-Done in commit `a564fc3` (on `main`). Changes:
-- `api/models.py`: added `TaskUpdate(BaseModel){ done: bool }` (distinct from `TaskCreate` so title is not required on PATCH).
-- `api/db/repository.py`: added `set_done(task_id, done) -> Task | None` using `task.model_copy(update={"done": done})` — preserves `id`/`title`/`created_at`, does not bypass the Pydantic model; returns `None` on unknown id.
-- `api/routes/tasks.py`: added `PATCH /tasks/{task_id}` (`response_model=Task`) → `repo.set_done(...)`, raising `HTTPException(404, "task not found")` when absent.
-- `tests/test_tasks.py`: `test_toggle_task_done` (round-trip + immutable-field preservation) and `test_toggle_missing_task_404`.
-
-Verification: `pytest tests/ -q` → 4 passed, 0 new failures (one pre-existing starlette `PendingDeprecationWarning`, unrelated). New tests confirmed failing on `main` before the fix (404 on the toggle). No touches to `list`/`create`, CORS, or `web/`; no new persisted field.
+- **Status:** DONE 2026-07-01 — archived to `archive/2026-07-01-t1-patch-toggle-done.md`
+- **Commit:** `a564fc3`
+- **Key insight:** `TaskUpdate` as a separate model keeps `title` optional on PATCH while `done` stays required.
+- **Architect verdict:** PASS — suite re-run in isolated venv, 6 passed.
+- **Follow-ups spawned:** T4 (wire toggle into UI).
 
 ---
 
-### T2: Delete a task — `DELETE /tasks/{id}`
+### T2: Delete a task — `DELETE /tasks/{id}` — ARCHIVED
 - **Agent:** developer
-- **Status:** DONE
-- **Plan:** docs/plans/2026-06-28-bootstrap.md (step 2)
-- **Priority:** P1
-- **Created:** 2026-06-28
-- **Completed:** 2026-07-01
-
-**Instruction:**
-- In `api/db/repository.py`, add `delete(self, task_id: int) -> bool`: pop from `self._items`; return `True` if a task was removed, `False` if the id was absent.
-- In `api/routes/tasks.py`, add `DELETE /tasks/{task_id}` with `status_code=204`. Call `repo.delete(task_id)`; if it returns `False`, raise `HTTPException(404, "task not found")`. Return `None` (204 has no body).
-
-**What NOT to change:**
-- T1's toggle endpoint, `list`/`create`, CORS, anything under `web/`.
-
-**Acceptance criteria:**
-- [x] `DELETE /tasks/{id}` on an existing task returns 204; a follow-up `GET /tasks` no longer lists it.
-- [x] `DELETE /tasks/9999` returns 404.
-- [x] Tests cover both in `tests/test_tasks.py`; `pytest tests/ -q` green, zero new failures.
-
-**Result:**
-Done in commit `f0c67a4` (on `main`). Changes:
-- `api/db/repository.py`: added `delete(task_id) -> bool` (`self._items.pop(task_id, None) is not None`) — data access stays inside `TaskRepository`.
-- `api/routes/tasks.py`: added `DELETE /tasks/{task_id}` (`status_code=204`) → `repo.delete(...)`, raising `HTTPException(404, "task not found")` when the id is absent; returns `None` (no body).
-- `tests/test_tasks.py`: `test_delete_task` (204 + empty body + absence from listing) and `test_delete_missing_task_404`.
-
-Verification: `pytest tests/ -q` → 6 passed, 0 new failures. Both new tests confirmed failing on `main` before the fix (405, route absent). No touches to T1's toggle, `list`/`create`, CORS, or `web/`.
+- **Status:** DONE 2026-07-01 — archived to `archive/2026-07-01-t2-delete-task.md`
+- **Commit:** `f0c67a4`
+- **Key insight:** `dict.pop(id, None) is not None` = existence check + removal in one expression.
+- **Architect verdict:** PASS — suite re-run in isolated venv, 6 passed.
+- **Follow-ups spawned:** T4 (wire delete into UI).
 
 ---
 
@@ -157,9 +111,51 @@ Independent of the backend work (T1/T2) — touches only `web/`.
 
 ---
 
+### T4: Wire toggle + delete into the UI
+- **Agent:** designer
+- **Status:** NEW
+- **Plan:** docs/plans/2026-06-28-bootstrap.md (step 4)
+- **Priority:** P1
+- **Created:** 2026-07-01
+- **Blocked-by:** do T3 FIRST (both touch `web/src/api.ts` and `web/src/components/App.tsx`; sequential, not parallel). Backend (T1/T2) is landed and verified — endpoints exist.
+
+**Instruction:**
+Wire the now-live backend endpoints into the UI. Touches only `web/`.
+
+Backend contract (verified on `main`, do not change it):
+- `PATCH /tasks/{id}` body `{ "done": boolean }` → 200 with the updated `Task`; 404 if the id is unknown.
+- `DELETE /tasks/{id}` → 204 (empty body); 404 if unknown.
+
+- In `web/src/api.ts`, add two functions mirroring the existing `listTasks`/`createTask` style (same `BASE`, same `res.ok` guard that T3 introduces — build on T3's error handling, do not regress it):
+  - `toggleTask(id: number, done: boolean): Promise<Task>` — `PATCH ${BASE}/tasks/${id}` with `{ done }`, JSON `Content-Type`; throw on non-2xx; return the parsed `Task`.
+  - `deleteTask(id: number): Promise<void>` — `DELETE ${BASE}/tasks/${id}`; throw on non-2xx; return nothing (204 has no body — do NOT call `res.json()`).
+- In `web/src/components/App.tsx`:
+  - Add a checkbox per row bound to `t.done`; on change call `toggleTask(t.id, !t.done)` and replace that task in state with the returned `Task` (keep the read-only strikethrough from T3 driven by `t.done`).
+  - Add a delete affordance per row; on click call `deleteTask(t.id)` then remove it from state.
+  - Wrap both handlers in `try/catch` consistent with T3's `add()` pattern; on error, leave existing state intact (do not optimistically drop/flip before the request resolves, or reconcile from the response).
+
+**What NOT to change:**
+- The API base URL / endpoint shape / status codes (developer-owned contract).
+- The backend (`api/`, `tests/`). Stay in `web/`.
+- Do not add new persisted fields or a token/design system — inline styles consistent with the existing file are fine.
+
+**Acceptance criteria:**
+- [ ] Toggling the checkbox flips `done` server-side and the row's strikethrough updates from the response.
+- [ ] Delete removes the row and it stays gone after a reload (`GET /tasks` no longer returns it).
+- [ ] A failed toggle/delete (e.g. 404) does not corrupt the list — the row is reconciled from server state, not left in a wrong optimistic state.
+- [ ] `npm run build` (in `web/`) passes (`tsc && vite build`), zero new type errors.
+
+**Result:**
+(Filled by designer when DONE.)
+
+---
+
 ## Archive index (last 10 closed tasks — free lookup)
 
-- (none yet)
+| Task | Title | Done | Commit | Archive file |
+|---|---|---|---|---|
+| T1 | `PATCH /tasks/{id}` toggle done | 2026-07-01 | `a564fc3` | `archive/2026-07-01-t1-patch-toggle-done.md` |
+| T2 | `DELETE /tasks/{id}` | 2026-07-01 | `f0c67a4` | `archive/2026-07-01-t2-delete-task.md` |
 
 ---
 

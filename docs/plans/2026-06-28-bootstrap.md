@@ -1,7 +1,7 @@
 # Plan: TaskFlow first-week bootstrap
 
 **Created:** 2026-06-28
-**Status:** PROPOSED
+**Status:** IN PROGRESS
 **Branch:** main
 **Owner:** architect
 
@@ -67,11 +67,11 @@ demo target — keep the surface small.
 
 | # | Step | Status | Date | Commit | Notes |
 |---|---|---|---|---|---|
-| 1 | PATCH toggle (T1) | NEW | — | — | unblocks step 4 |
-| 2 | DELETE (T2) | NEW | — | — | unblocks step 4 |
-| 3 | Frontend honesty (T3) | NEW | — | — | independent of backend |
-| 4 | Wire UI to endpoints | PENDING | — | — | architect specs after T1+T2 land |
-| 5 | Endpoint tests | NEW | — | — | bundle with T1/T2 |
+| 1 | PATCH toggle (T1) | DONE | 2026-07-01 | `a564fc3` | archived; verdict PASS |
+| 2 | DELETE (T2) | DONE | 2026-07-01 | `f0c67a4` | archived; verdict PASS |
+| 3 | Frontend honesty (T3) | NEW | — | — | designer next; independent of backend |
+| 4 | Wire UI to endpoints (T4) | NEW | 2026-07-01 | — | specced + unblocked; do after T3 |
+| 5 | Endpoint tests | DONE | 2026-07-01 | `a564fc3`,`f0c67a4` | bundled into T1/T2; 6 passed |
 | 6 | CI decision | DEFERRED | 2026-06-28 | — | human chose defer; revisit after T1-T3 |
 
 ---
