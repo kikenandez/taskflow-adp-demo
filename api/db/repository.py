@@ -31,5 +31,8 @@ class TaskRepository:
         self._items[task_id] = updated
         return updated
 
+    def delete(self, task_id: int) -> bool:
+        return self._items.pop(task_id, None) is not None
+
 
 repo = TaskRepository()

@@ -43,3 +43,20 @@ def test_toggle_task_done():
 def test_toggle_missing_task_404():
     resp = client.patch("/tasks/9999", json={"done": True})
     assert resp.status_code == 404
+
+
+def test_delete_task():
+    created = client.post("/tasks", json={"title": "Delete me"}).json()
+    task_id = created["id"]
+
+    deleted = client.delete(f"/tasks/{task_id}")
+    assert deleted.status_code == 204
+    assert deleted.content == b""
+
+    listing = client.get("/tasks").json()
+    assert all(t["id"] != task_id for t in listing)
+
+
+def test_delete_missing_task_404():
+    resp = client.delete("/tasks/9999")
+    assert resp.status_code == 404

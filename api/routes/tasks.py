@@ -22,3 +22,9 @@ def update_task(task_id: int, payload: TaskUpdate) -> Task:
     if task is None:
         raise HTTPException(status_code=404, detail="task not found")
     return task
+
+
+@router.delete("/{task_id}", status_code=204)
+def delete_task(task_id: int) -> None:
+    if not repo.delete(task_id):
+        raise HTTPException(status_code=404, detail="task not found")
