@@ -1,19 +1,15 @@
 ; ADP dispatch — wire v1.1 (auto-synced from docs/tasks/current.md)
 v 1.1
-upd 2026-06-28T01:35Z by=wire-sync
+upd 2026-07-01T13:49Z by=wire-sync
 
 dev
- take T1 — PATCH /tasks/{id} to toggle done (+ repo method, 404 path, tests)
- next T2 (DELETE /tasks/{id})
- no   T3 (designer lane, web/). Step 4 (wire UI) is PENDING — architect specs it after
- cap  end session at ≤30% remaining
- rem  Gate 0 on every bug. Stage by exact path (git add api/... tests/...); git status
 
 des
- take T3 — frontend honesty: api.ts error handling + done strikethrough + empty-state 
- next no pickup pending — the toggle/delete wiring (step 4) needs T1/T2 first; archite
- cap  end session at ≤30% remaining
- rem  Preserve load-bearing test selectors. Stay in web/; do not touch api/. Keep inli
+ take T3 — frontend honesty: api.ts res.ok guards + done strikethrough + empty-state (
+ next T4 — wire toggle (checkbox) + delete (button) to the live PATCH/DELETE endpoints
+ no   nothing to avoid — both queued tasks are designer-lane.
+ cap  end session at ≤30% remaining.
+ rem  Stay in web/; do not touch api/, tests/, docs/. Build on T3's error handling in 
 
 rev
 
